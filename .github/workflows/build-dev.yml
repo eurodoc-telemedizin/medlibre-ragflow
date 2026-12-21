@@ -9,6 +9,10 @@ concurrency:
   group: build-dev-arm64-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  packages: write       # push to ghcr.io with GITHUB_TOKEN
+
 jobs:
   build:
     # Native arm64 -> no QEMU. Free on public repos; uses plan minutes on private.
@@ -43,11 +47,12 @@ jobs:
         with:
           driver: docker
 
-      - name: Log in to Docker Hub
+      - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       # FROM scratch + COPY: just files, no execution. Tagged as the name the main
       # Dockerfile mounts; docker driver resolves it from the local store (no --pull).
@@ -64,6 +69,7 @@ jobs:
           docker buildx build \
             --platform linux/arm64 \
             -f Dockerfile \
-            -t eurodoc/medlibre-ragflow:dev \
+            --label org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }} \
+            -t ghcr.io/eurodoc-telemedizin/medlibre-ragflow:dev \
             . --load
-          docker push eurodoc/medlibre-ragflow:dev
+          docker push ghcr.io/eurodoc-telemedizin/medlibre-ragflow:dev
