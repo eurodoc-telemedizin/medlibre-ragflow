@@ -92,7 +92,7 @@ jobs:
       # RAGFlow compose folder on the GX10, and the compose service (key under
       # `services:`) that runs ghcr.io/eurodoc-telemedizin/medlibre-ragflow:dev.
       DEPLOY_PATH: /home/tmj/git/medlibre-docker-services/ragflow
-      SERVICE: ragflow
+      SERVICE: medlibre-ragflow
     steps:
       - name: Deploy RAGFlow on GX10
         env:
