@@ -74,3 +74,41 @@ jobs:
             -t ghcr.io/eurodoc-telemedizin/medlibre-ragflow:dev \
             . --load
           docker push ghcr.io/eurodoc-telemedizin/medlibre-ragflow:dev
+  # Runs only if the build succeeded, ON the GX10 via the org's self-hosted runner
+  # (outbound HTTPS only, works behind the VPN). Logs in with this run's GITHUB_TOKEN
+  # in a throwaway Docker config, so nothing on the server depends on a personal token.
+  # Only the RAGFlow service is pulled and recreated; MinIO/Redis are left alone.
+  deploy:
+    needs: build
+    runs-on: [self-hosted, linux, ARM64, gx10]
+    environment: production
+    permissions:
+      contents: read
+      packages: read      # pull from ghcr.io
+    concurrency:
+      group: deploy-medlibre-ragflow
+      cancel-in-progress: false
+    env:
+      # RAGFlow compose folder on the GX10, and the compose service (key under
+      # `services:`) that runs ghcr.io/eurodoc-telemedizin/medlibre-ragflow:dev.
+      DEPLOY_PATH: /home/tmj/git/medlibre-docker-services/ragflow
+      SERVICE: ragflow
+    steps:
+      - name: Deploy RAGFlow on GX10
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DOCKER_CONFIG: ${{ runner.temp }}/docker-config
+        run: |
+          mkdir -p "$DOCKER_CONFIG"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          cd "$DEPLOY_PATH"
+          docker compose pull "$SERVICE"
+          docker compose up -d --no-deps "$SERVICE"
+          docker image prune -f >/dev/null || true
+          docker compose ps "$SERVICE"
+
+      - name: Remove temporary Docker login
+        if: always()
+        env:
+          DOCKER_CONFIG: ${{ runner.temp }}/docker-config
+        run: rm -rf "$DOCKER_CONFIG"
