@@ -31,16 +31,16 @@ jobs:
         with:
           python-version: "3.13"
 
-      # Upstream moved the deps subsystem into ragflow_deps/. The script writes its
-      # artifacts next to itself, and that directory is now the deps build context.
+      # Upstream v1.x (Go backend) keeps the deps subsystem in deps/. The script writes
+      # its artifacts next to itself, and that directory is the deps build context.
       - name: Download deps
-        working-directory: ragflow_deps
+        working-directory: deps
         run: |
           python -m pip install --upgrade pip
-          pip install huggingface_hub nltk
+          pip install huggingface_hub requests
           python download_deps.py
           # Fail loudly if artifacts aren't in the context dir.
-          ls -la cl100k_base.tiktoken libssl*.deb nltk_data huggingface.co
+          ls -la cl100k_base.tiktoken NotoSansCJKsc-VF.ttf huggingface.co
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -60,15 +60,16 @@ jobs:
         run: |
           docker buildx build \
             --platform linux/arm64 \
-            -f ragflow_deps/Dockerfile \
+            -f deps/Dockerfile \
             -t infiniflow/ragflow_deps:latest \
-            ragflow_deps --load
+            deps --load
 
       - name: Build & push Ragflow (arm64)
         run: |
           docker buildx build \
             --platform linux/arm64 \
             -f Dockerfile \
+            --build-arg GOPROXY=https://proxy.golang.org,direct \
             --label org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }} \
             -t ghcr.io/eurodoc-telemedizin/medlibre-ragflow:dev \
             . --load
