@@ -30,7 +30,7 @@ export function NextBanner() {
           {t('header.welcome')}{' '}
         </span>
         <span className="bg-accent-gradient bg-clip-text font-bold text-transparent">
-          RAGFlow
+          VirtualPatient
         </span>
       </h1>
       <BannerCarousel />
