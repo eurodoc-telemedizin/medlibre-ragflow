@@ -2,7 +2,8 @@
 //  Copyright 2026 The InfiniFlow Authors. All Rights Reserved.
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
-//  you may not use this file except under the License.
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
 //
 //      http://www.apache.org/licenses/LICENSE-2.0
 //
@@ -11,6 +12,7 @@
 //  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 //  See the License for the specific language governing permissions and
 //  limitations under the License.
+//
 
 package chunker
 
@@ -39,11 +41,12 @@ func TestSentenceBoundary_SharedRegexMatchesPython(t *testing.T) {
 
 // TestSentenceBoundary_TokenTextPathDelimiterDistinct pins sentenceDelimiter
 // (the token-chunker TEXT path / naive_merge port) to Python naive_merge's
-// production delimiter "\n!?。；！？" — deliberately WITHOUT the English ". "
-// boundary. The two constants mirror two distinct Python delimiters; asserting
-// the exact difference documents that this is intentional, not a drift.
+// production default DEFAULT_DELIMITER ("\n!?;。；！？", rag/nlp/delim.py) —
+// deliberately WITHOUT the English ". " boundary. The two constants mirror two
+// distinct Python delimiters; asserting the exact difference documents that
+// this is intentional, not a drift.
 func TestSentenceBoundary_TokenTextPathDelimiterDistinct(t *testing.T) {
-	const want = `(\n|[!?。；！？])`
+	const want = `(\n|[!?;。；！？])`
 	if got := sentenceDelimiter.String(); got != want {
 		t.Errorf("sentenceDelimiter = %q, want %q (Python naive_merge delimiter)", got, want)
 	}
@@ -51,6 +54,11 @@ func TestSentenceBoundary_TokenTextPathDelimiterDistinct(t *testing.T) {
 	// (matching Python naive_merge), while the shared regex does.
 	if sentenceDelimiter.MatchString("Hello. World") {
 		t.Error("sentenceDelimiter split on '. ' but naive_merge's delimiter has no '. ' boundary")
+	}
+	// The text-path delimiter must split on the ASCII semicolon, matching the
+	// unified Python default (issue #18562: the "; " omission was drift).
+	if !sentenceDelimiter.MatchString("one; two") {
+		t.Error("sentenceDelimiter should split on ';': naive_merge's default includes ';'")
 	}
 	if !sentenceBoundaryRe.MatchString("Hello. World") {
 		t.Error("sentenceBoundaryRe should split on '. '")

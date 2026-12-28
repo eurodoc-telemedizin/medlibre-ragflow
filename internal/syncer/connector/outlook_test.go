@@ -1,3 +1,19 @@
+//
+//  Copyright 2026 The InfiniFlow Authors. All Rights Reserved.
+//
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+//
+
 package connector
 
 import (
@@ -16,7 +32,7 @@ func TestOutlookConnectorOpenSync(t *testing.T) {
 	start := mustTime(t, "2026-01-02T00:00:00Z")
 	end := mustTime(t, "2026-01-04T00:00:00Z")
 
-	session, err := connector.OpenSync(context.Background(), SyncRequest{WindowStart: &start, WindowEnd: end})
+	session, err := connector.OpenSync(t.Context(), SyncRequest{WindowStart: &start, WindowEnd: end})
 	if err != nil {
 		t.Fatalf("OpenSync failed: %v", err)
 	}
@@ -76,7 +92,7 @@ func TestOutlookConnectorOpenSyncResumesWithinPage(t *testing.T) {
 		}, nil
 	}
 
-	session, err := connector.OpenSync(context.Background(), SyncRequest{FromBeginning: true})
+	session, err := connector.OpenSync(t.Context(), SyncRequest{FromBeginning: true})
 	if err != nil {
 		t.Fatalf("OpenSync failed: %v", err)
 	}
@@ -91,7 +107,7 @@ func TestOutlookConnectorOpenSyncResumesWithinPage(t *testing.T) {
 		t.Fatalf("first checkpoint = %+v, want msg-2", first.Checkpoint)
 	}
 
-	resumed, err := connector.OpenSync(context.Background(), SyncRequest{FromBeginning: true, Resume: first.Checkpoint})
+	resumed, err := connector.OpenSync(t.Context(), SyncRequest{FromBeginning: true, Resume: first.Checkpoint})
 	if err != nil {
 		t.Fatalf("resume OpenSync failed: %v", err)
 	}
@@ -107,7 +123,7 @@ func TestOutlookConnectorOpenSyncResumesWithinPage(t *testing.T) {
 func TestOutlookConnectorOpenSyncResumeRejectsMissingCheckpoint(t *testing.T) {
 	connector := newFixtureOutlookConnector()
 
-	session, err := connector.OpenSync(context.Background(), SyncRequest{FromBeginning: true, Resume: &SyncCheckpoint{}})
+	session, err := connector.OpenSync(t.Context(), SyncRequest{FromBeginning: true, Resume: &SyncCheckpoint{}})
 	if session != nil || err == nil || !errors.Is(err, ErrSyncResumeInvalid) {
 		t.Fatalf("resume OpenSync = session %v, err %v, want ErrSyncResumeInvalid", session, err)
 	}
@@ -127,7 +143,7 @@ func TestOutlookConnectorOpenSyncResumeRejectsMissingRemoteAnchor(t *testing.T) 
 		}, nil
 	}
 
-	session, err := connector.OpenSync(context.Background(), SyncRequest{FromBeginning: true})
+	session, err := connector.OpenSync(t.Context(), SyncRequest{FromBeginning: true})
 	if err != nil {
 		t.Fatalf("OpenSync failed: %v", err)
 	}
@@ -149,7 +165,7 @@ func TestOutlookConnectorOpenSyncResumeRejectsMissingRemoteAnchor(t *testing.T) 
 		}, nil
 	}
 
-	resumed, err := connector.OpenSync(context.Background(), SyncRequest{FromBeginning: true, Resume: first.Checkpoint})
+	resumed, err := connector.OpenSync(t.Context(), SyncRequest{FromBeginning: true, Resume: first.Checkpoint})
 	if err != nil {
 		t.Fatalf("resume OpenSync failed: %v", err)
 	}
@@ -160,7 +176,7 @@ func TestOutlookConnectorOpenSyncResumeRejectsMissingRemoteAnchor(t *testing.T) 
 
 func TestOutlookConnectorOpenPrune(t *testing.T) {
 	connector := newFixtureOutlookConnector()
-	session, err := connector.OpenPrune(context.Background(), PruneRequest{})
+	session, err := connector.OpenPrune(t.Context(), PruneRequest{})
 	if err != nil {
 		t.Fatalf("OpenPrune failed: %v", err)
 	}
@@ -190,7 +206,7 @@ func TestOutlookGetJSONRetriesTransientStatus(t *testing.T) {
 		acquireAccessToken: func(ctx context.Context) (string, error) { return "token", nil },
 	}
 	var page outlookDeltaPage
-	if err := connector.getJSON(context.Background(), "https://graph.example.test/messages", &page); err != nil {
+	if err := connector.getJSON(t.Context(), "https://graph.example.test/messages", &page); err != nil {
 		t.Fatalf("getJSON failed: %v", err)
 	}
 	if calls != 2 {
@@ -221,7 +237,7 @@ func TestOutlookGetJSONReadsBodyBeforeCancel(t *testing.T) {
 		},
 	}
 	var page outlookDeltaPage
-	if err := connector.getJSON(context.Background(), server.URL+"/messages", &page); err != nil {
+	if err := connector.getJSON(t.Context(), server.URL+"/messages", &page); err != nil {
 		t.Fatalf("getJSON failed: %v", err)
 	}
 }
@@ -299,7 +315,7 @@ func TestOutlookGetJSONRefreshesTokenAfterUnauthorized(t *testing.T) {
 	}
 
 	var page outlookDeltaPage
-	if err := connector.getJSON(context.Background(), "https://graph.example.test/messages", &page); err != nil {
+	if err := connector.getJSON(t.Context(), "https://graph.example.test/messages", &page); err != nil {
 		t.Fatalf("getJSON failed: %v", err)
 	}
 	if tokenCalls != 2 {
@@ -334,7 +350,7 @@ func TestOutlookConnectorValidateConnectorSetting(t *testing.T) {
 		}, nil
 	})}
 
-	if err := connector.ValidateConnectorSetting(context.Background(), nil); err != nil {
+	if err := connector.ValidateConnectorSetting(t.Context(), nil); err != nil {
 		t.Fatalf("ValidateConnectorSetting: %v", err)
 	}
 	if !probed {

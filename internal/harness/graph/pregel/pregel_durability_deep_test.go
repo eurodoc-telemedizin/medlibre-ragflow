@@ -1,8 +1,23 @@
+//
+//  Copyright 2026 The InfiniFlow Authors. All Rights Reserved.
+//
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+//
+
 // Package pregel provides deep durability mode tests for Sync/Async/Exit.
 package pregel
 
 import (
-	"context"
 	"fmt"
 	"sync"
 	"sync/atomic"
@@ -32,7 +47,7 @@ func TestDurabilitySync_Basic(t *testing.T) {
 		WithConfig(cfg),
 	)
 
-	result, err := engine.RunSync(context.Background(), map[string]any{"value": "sync"})
+	result, err := engine.RunSync(t.Context(), map[string]any{"value": "sync"})
 	if err != nil {
 		t.Fatalf("RunSync: %v", err)
 	}
@@ -42,7 +57,7 @@ func TestDurabilitySync_Basic(t *testing.T) {
 	}
 
 	// Checkpoint should exist after Sync run.
-	cp, _ := ms.Get(context.Background(), map[string]interface{}{
+	cp, _ := ms.Get(t.Context(), map[string]interface{}{
 		constants.ConfigKeyThreadID: tid,
 	})
 	if cp == nil {
@@ -68,7 +83,7 @@ func TestDurabilitySync_WithInterrupt(t *testing.T) {
 		WithConfig(cfg),
 		WithInterrupts("node_a"),
 	)
-	_, err := engine.RunSync(context.Background(), map[string]any{"value": "sync"})
+	_, err := engine.RunSync(t.Context(), map[string]any{"value": "sync"})
 	_ = err
 }
 
@@ -90,7 +105,7 @@ func TestDurabilityAsync_Basic(t *testing.T) {
 		WithConfig(cfg),
 	)
 
-	result, err := engine.RunSync(context.Background(), map[string]any{"value": "async"})
+	result, err := engine.RunSync(t.Context(), map[string]any{"value": "async"})
 	if err != nil {
 		t.Fatalf("RunSync: %v", err)
 	}
@@ -102,7 +117,7 @@ func TestDurabilityAsync_Basic(t *testing.T) {
 	// Wait briefly for async save.
 	time.Sleep(50 * time.Millisecond)
 
-	cp, _ := ms.Get(context.Background(), map[string]interface{}{
+	cp, _ := ms.Get(t.Context(), map[string]interface{}{
 		constants.ConfigKeyThreadID: tid,
 	})
 	if cp == nil {
@@ -132,7 +147,7 @@ func TestDurability_AllModes_SameOutput(t *testing.T) {
 				WithCheckpointer(ms),
 				WithConfig(cfg),
 			)
-			result, err := engine.RunSync(context.Background(), map[string]any{"value": d})
+			result, err := engine.RunSync(t.Context(), map[string]any{"value": d})
 			if err != nil {
 				t.Fatalf("durability %s: %v", d, err)
 			}
@@ -163,7 +178,7 @@ func TestDurability_AllModes_LargeState(t *testing.T) {
 				WithCheckpointer(ms),
 				WithConfig(cfg),
 			)
-			_, err := engine.RunSync(context.Background(), map[string]any{"value": "large"})
+			_, err := engine.RunSync(t.Context(), map[string]any{"value": "large"})
 			if err != nil {
 				t.Fatalf("durability %s: %v", d, err)
 			}
@@ -197,7 +212,7 @@ func TestDurability_ConcurrentEngines(t *testing.T) {
 				WithCheckpointer(ms),
 				WithConfig(cfg),
 			)
-			_, err := engine.RunSync(context.Background(), map[string]any{"value": "conc"})
+			_, err := engine.RunSync(t.Context(), map[string]any{"value": "conc"})
 			if err != nil {
 				errCount.Add(1)
 				t.Errorf("engine %d (%s): %v", idx, d, err)
@@ -230,7 +245,7 @@ func TestDurability_InterruptEachMode(t *testing.T) {
 				WithConfig(cfg),
 				WithInterrupts("node_a"),
 			)
-			_, err := engine.RunSync(context.Background(), map[string]any{"value": "int"})
+			_, err := engine.RunSync(t.Context(), map[string]any{"value": "int"})
 			_ = err
 		})
 	}
@@ -255,7 +270,7 @@ func TestDurability_RapidModeSwitch(t *testing.T) {
 			WithCheckpointer(ms),
 			WithConfig(cfg),
 		)
-		_, err := engine.RunSync(context.Background(), map[string]any{"value": "switch"})
+		_, err := engine.RunSync(t.Context(), map[string]any{"value": "switch"})
 		if err != nil {
 			t.Fatalf("run %d (%s): %v", i, d, err)
 		}
@@ -275,7 +290,7 @@ func TestDurability_NoCheckpointer(t *testing.T) {
 				WithRecursionLimit(10),
 				WithConfig(cfg),
 			)
-			result, err := engine.RunSync(context.Background(), map[string]any{"value": "no-cp"})
+			result, err := engine.RunSync(t.Context(), map[string]any{"value": "no-cp"})
 			if err != nil {
 				t.Fatalf("durability %s without CP: %v", d, err)
 			}
@@ -306,7 +321,7 @@ func TestDurability_ManySequentialRuns(t *testing.T) {
 			WithCheckpointer(ms),
 			WithConfig(cfg),
 		)
-		_, err := engine.RunSync(context.Background(), map[string]any{"value": "seq"})
+		_, err := engine.RunSync(t.Context(), map[string]any{"value": "seq"})
 		if err != nil {
 			t.Fatalf("run %d: %v", i, err)
 		}
@@ -329,7 +344,7 @@ func TestDurability_DefaultConfig(t *testing.T) {
 		WithCheckpointer(ms),
 		WithConfig(cfg),
 	)
-	result, err := engine.RunSync(context.Background(), map[string]any{"value": "default"})
+	result, err := engine.RunSync(t.Context(), map[string]any{"value": "default"})
 	if err != nil {
 		t.Fatalf("RunSync: %v", err)
 	}

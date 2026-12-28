@@ -168,7 +168,7 @@ export const useTestChunkRetrieval = (
     mutationFn: async (values: any) => {
       const { data } = await retrievalTestFunc({
         page,
-        size: pageSize,
+        page_size: pageSize,
         ...values,
         kb_id: values.kb_id ?? knowledgeBaseId,
         tenant_id: tenantId,
@@ -218,7 +218,7 @@ export const useTestChunkAllRetrieval = (
     mutationFn: async (values: any) => {
       const { data } = await retrievalTestFunc({
         page,
-        size: pageSize,
+        page_size: pageSize,
         ...values,
         kb_id: values.kb_id ?? knowledgeBaseId,
         tenant_id: tenantId,
@@ -265,9 +265,11 @@ export const useTestRetrieval = (
       kb_id: kbIds,
       highlight: true,
       question: q,
-      doc_ids: Array.isArray(selectedDocumentIds) ? selectedDocumentIds : [],
+      document_ids: Array.isArray(selectedDocumentIds)
+        ? selectedDocumentIds
+        : [],
       page: pagination.current,
-      size: pagination.pageSize,
+      page_size: pagination.pageSize,
     });
   }, [
     sendingLoading,
@@ -356,11 +358,18 @@ export const useSendQuestion = (
           return;
         }
         setSendingLoading(true);
-        send(askUrl, {
+        void send(askUrl, {
           kb_ids: kbIds,
           question: q,
           tenantId,
           search_id: searchId,
+        }).then((res) => {
+          if (res?.error) {
+            // A streamed failure must not leave the partial answer as the
+            // only visible result.
+            setCurrentAnswer({} as IAnswer);
+            message.error(res.error);
+          }
         });
       }
       testChunk({
@@ -368,7 +377,7 @@ export const useSendQuestion = (
         highlight: true,
         question: q,
         page: 1,
-        size: pageSize,
+        page_size: pageSize,
         search_id: searchId,
       });
 
@@ -415,9 +424,9 @@ export const useSendQuestion = (
         kb_id: kbIds,
         highlight: true,
         question: q,
-        doc_ids: documentIds ?? selectedDocumentIds,
+        document_ids: documentIds ?? selectedDocumentIds,
         page,
-        size,
+        page_size: size,
         search_id: searchId,
       });
 
@@ -425,9 +434,9 @@ export const useSendQuestion = (
         kb_id: kbIds,
         highlight: true,
         question: q,
-        doc_ids: [],
+        document_ids: [],
         page,
-        size,
+        page_size: size,
         search_id: searchId,
       });
     },

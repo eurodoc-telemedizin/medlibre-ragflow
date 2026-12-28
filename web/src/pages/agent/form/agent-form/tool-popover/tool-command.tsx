@@ -1,3 +1,19 @@
+/*
+ *  Copyright 2026 The InfiniFlow Authors. All Rights Reserved.
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Command,
@@ -12,7 +28,6 @@ import { Operator } from '@/pages/agent/constant';
 import OperatorIcon from '@/components/operator-icon';
 import { t } from 'i18next';
 import { lowerFirst } from 'lodash';
-import { LucidePlus } from 'lucide-react';
 import { PropsWithChildren, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGetNodeTools, useUpdateAgentNodeTools } from './use-update-tools';
@@ -32,6 +47,19 @@ const Menus = [
       Operator.SearXNG,
       Operator.KeenableSearch,
       Operator.YouComSearch,
+      Operator.SofyaSearch,
+      Operator.Search1APISearch,
+      Operator.Search1APICrawl,
+      Operator.SearchApiSearch,
+      Operator.TinyFishSearch,
+      Operator.OctenSearch,
+      Operator.ExaSearch,
+      Operator.SpecStreamSearch,
+      Operator.SpecStreamExtract,
+      Operator.AnySearchSearch,
+      Operator.AnySearchDiscover,
+      Operator.AnySearchExtract,
+      Operator.Datacircle,
       Operator.YahooFinance,
       Operator.PubMed,
       Operator.BGPT,
@@ -50,7 +78,13 @@ const Menus = [
   // },
   {
     label: t('flow.developer'),
-    list: [Operator.GitHub, Operator.ExeSQL, Operator.Code, Operator.Retrieval],
+    list: [
+      Operator.GitHub,
+      Operator.ExeSQL,
+      Operator.Code,
+      Operator.Retrieval,
+      Operator.OneCLIRequest,
+    ],
   },
 ];
 
@@ -73,13 +107,7 @@ function ToolCommandItem({
 }: ToolCommandItemProps & PropsWithChildren) {
   return (
     <CommandItem className="cursor-pointer" onSelect={() => toggleOption(id)}>
-      {id === Operator.Retrieval ? (
-        <span>
-          <LucidePlus className="size-4" />
-        </span>
-      ) : (
-        <Checkbox checked={isSelected} />
-      )}
+      <Checkbox checked={isSelected} />
       {children}
     </CommandItem>
   );
@@ -112,7 +140,7 @@ function useHandleSelectChange({ onChange, value }: ToolCommandProps) {
 }
 
 // oxlint-disable-next-line
-export function ToolCommand({ value, onChange }: ToolCommandProps) {
+export function ToolCommand() {
   const { t } = useTranslation();
 
   const currentValue = useGetNodeTools();
@@ -144,7 +172,7 @@ export function ToolCommand({ value, onChange }: ToolCommandProps) {
 }
 
 export function MCPCommand({ onChange, value }: ToolCommandProps) {
-  const { data } = useListMcpServer();
+  const { data } = useListMcpServer(undefined, true, undefined, false);
   const { toggleOption, currentValue } = useHandleSelectChange({
     onChange,
     value,

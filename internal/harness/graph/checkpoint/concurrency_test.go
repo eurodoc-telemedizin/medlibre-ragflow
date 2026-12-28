@@ -1,8 +1,23 @@
+//
+//  Copyright 2026 The InfiniFlow Authors. All Rights Reserved.
+//
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+//
+
 // Package checkpoint tests checkpoint concurrency control functionality.
 package checkpoint
 
 import (
-	"context"
 	"testing"
 	"time"
 
@@ -87,7 +102,7 @@ func TestVersionConflictError(t *testing.T) {
 }
 
 func TestCheckpointManager_SaveWithVersionConflict(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	manager := NewCheckpointManager(10)
 
 	// Create initial checkpoint
@@ -115,7 +130,7 @@ func TestCheckpointManager_SaveWithVersionConflict(t *testing.T) {
 }
 
 func TestCheckpointManager_PutWrites(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	manager := NewCheckpointManager(10)
 
 	// Create initial checkpoint
@@ -164,7 +179,7 @@ func TestCheckpointManager_PutWrites(t *testing.T) {
 }
 
 func TestCheckpointManager_PutWrites_Conflict(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	manager := NewCheckpointManager(10)
 
 	// Create initial checkpoint
@@ -207,7 +222,7 @@ func TestCheckpointManager_PutWrites_Conflict(t *testing.T) {
 }
 
 func TestCheckpointManager_GetTuple(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	manager := NewCheckpointManager(10)
 
 	config := types.NewRunnableConfig()
@@ -245,7 +260,7 @@ func TestCheckpointManager_GetTuple(t *testing.T) {
 }
 
 func TestCheckpointManager_GetTupleByVersion(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	manager := NewCheckpointManager(10)
 
 	// Create and save multiple checkpoints
@@ -307,7 +322,7 @@ func TestCheckpointManager_GetTupleByVersion(t *testing.T) {
 }
 
 func TestCheckpointManager_GetLineage(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	manager := NewCheckpointManager(10)
 
 	// Create and save multiple checkpoints in a version chain.
@@ -358,7 +373,7 @@ func TestCheckpointManager_GetLineage(t *testing.T) {
 }
 
 func TestCheckpointManager_ConcurrentWrites(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	manager := NewCheckpointManager(10)
 
 	// Create initial checkpoint

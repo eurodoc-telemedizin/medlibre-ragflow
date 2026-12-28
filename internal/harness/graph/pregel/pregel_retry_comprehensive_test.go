@@ -1,3 +1,19 @@
+//
+//  Copyright 2026 The InfiniFlow Authors. All Rights Reserved.
+//
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+//
+
 // Package pregel provides comprehensive retry tests for the engine.
 package pregel
 
@@ -41,7 +57,7 @@ func TestRetry_BackoffTiming(t *testing.T) {
 	engine := NewEngine(sg, WithRecursionLimit(10), WithRetryPolicy(&rp))
 
 	start := time.Now()
-	_, err := engine.RunSync(context.Background(), map[string]any{"value": "x"})
+	_, err := engine.RunSync(t.Context(), map[string]any{"value": "x"})
 	elapsed := time.Since(start)
 
 	if err == nil {
@@ -77,7 +93,7 @@ func TestRetry_NodePolicyOverridesEnginePolicy(t *testing.T) {
 	enginePolicy.MaxAttempts = 3
 	engine := NewEngine(sg, WithRecursionLimit(10), WithRetryPolicy(&enginePolicy))
 
-	_, err := engine.RunSync(context.Background(), map[string]any{"value": "x"})
+	_, err := engine.RunSync(t.Context(), map[string]any{"value": "x"})
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -107,7 +123,7 @@ func TestRetry_EnginePolicyFallback(t *testing.T) {
 	}
 	engine := NewEngine(sg, WithRecursionLimit(10), WithRetryPolicy(&enginePolicy))
 
-	_, err := engine.RunSync(context.Background(), map[string]any{"value": "x"})
+	_, err := engine.RunSync(t.Context(), map[string]any{"value": "x"})
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -137,7 +153,7 @@ func TestRetry_JitterRandomized(t *testing.T) {
 	rp.Jitter = true
 	engine := NewEngine(sg, WithRecursionLimit(10), WithRetryPolicy(&rp))
 
-	_, err := engine.RunSync(context.Background(), map[string]any{"value": "x"})
+	_, err := engine.RunSync(t.Context(), map[string]any{"value": "x"})
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -184,7 +200,7 @@ func TestRetry_WithCheckpointer_Transient(t *testing.T) {
 		WithRetryPolicy(&rp),
 	)
 
-	result, err := engine.RunSync(context.Background(), map[string]any{"value": "x"})
+	result, err := engine.RunSync(t.Context(), map[string]any{"value": "x"})
 	if err != nil {
 		t.Fatalf("RunSync: %v", err)
 	}
@@ -217,7 +233,7 @@ func TestRetry_ZeroAttempts(t *testing.T) {
 	rp.MaxAttempts = 0
 	engine := NewEngine(sg, WithRecursionLimit(10), WithRetryPolicy(&rp))
 
-	_, err := engine.RunSync(context.Background(), map[string]any{"value": "x"})
+	_, err := engine.RunSync(t.Context(), map[string]any{"value": "x"})
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -244,7 +260,7 @@ func TestRetry_SingleAttempt(t *testing.T) {
 	rp.MaxAttempts = 1
 	engine := NewEngine(sg, WithRecursionLimit(10), WithRetryPolicy(&rp))
 
-	_, err := engine.RunSync(context.Background(), map[string]any{"value": "x"})
+	_, err := engine.RunSync(t.Context(), map[string]any{"value": "x"})
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -273,7 +289,7 @@ func TestRetry_NonRetryableError(t *testing.T) {
 	rp.RetryOn = func(err error) bool { return false }
 	engine := NewEngine(sg, WithRecursionLimit(10), WithRetryPolicy(&rp))
 
-	_, err := engine.RunSync(context.Background(), map[string]any{"value": "x"})
+	_, err := engine.RunSync(t.Context(), map[string]any{"value": "x"})
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -306,7 +322,7 @@ func TestRetry_SelectiveRetry(t *testing.T) {
 	}
 	engine := NewEngine(sg, WithRecursionLimit(10), WithRetryPolicy(&rp))
 
-	_, err := engine.RunSync(context.Background(), map[string]any{"value": "x"})
+	_, err := engine.RunSync(t.Context(), map[string]any{"value": "x"})
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -339,7 +355,7 @@ func TestRetry_BackoffCapped(t *testing.T) {
 	}
 	engine := NewEngine(sg, WithRecursionLimit(10), WithRetryPolicy(&rp))
 
-	_, err := engine.RunSync(context.Background(), map[string]any{"value": "x"})
+	_, err := engine.RunSync(t.Context(), map[string]any{"value": "x"})
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -371,7 +387,7 @@ func TestRetry_ZeroMaxInterval(t *testing.T) {
 	}
 	engine := NewEngine(sg, WithRecursionLimit(10), WithRetryPolicy(&rp))
 
-	_, err := engine.RunSync(context.Background(), map[string]any{"value": "x"})
+	_, err := engine.RunSync(t.Context(), map[string]any{"value": "x"})
 	if err == nil {
 		t.Fatal("expected error")
 	}

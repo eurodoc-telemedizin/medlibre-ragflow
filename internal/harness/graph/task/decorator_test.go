@@ -1,3 +1,19 @@
+//
+//  Copyright 2026 The InfiniFlow Authors. All Rights Reserved.
+//
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+//
+
 package task
 
 import (
@@ -10,7 +26,7 @@ import (
 )
 
 func TestTaskDecorator(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Test basic task decorator
 	fn := func(ctx context.Context, input interface{}) (interface{}, error) {
@@ -28,7 +44,7 @@ func TestTaskDecorator(t *testing.T) {
 }
 
 func TestTaskDecoratorWithRetry(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 
 	callCount := 0
 	fn := func(ctx context.Context, input interface{}) (interface{}, error) {
@@ -62,7 +78,7 @@ func TestTaskDecoratorWithRetry(t *testing.T) {
 }
 
 func TestTaskDecoratorWithRetryExhausted(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 
 	callCount := 0
 	fn := func(ctx context.Context, input interface{}) (interface{}, error) {
@@ -90,7 +106,7 @@ func TestTaskDecoratorWithRetryExhausted(t *testing.T) {
 }
 
 func TestTaskDecoratorWithNonRetryableError(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 
 	callCount := 0
 	fn := func(ctx context.Context, input interface{}) (interface{}, error) {
@@ -118,7 +134,7 @@ func TestTaskDecoratorWithNonRetryableError(t *testing.T) {
 }
 
 func TestNamed(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 
 	fn := func(ctx context.Context, input interface{}) (interface{}, error) {
 		return input, nil
@@ -135,7 +151,7 @@ func TestNamed(t *testing.T) {
 }
 
 func TestRetryable(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 
 	callCount := 0
 	fn := func(ctx context.Context, input interface{}) (interface{}, error) {
@@ -157,7 +173,7 @@ func TestRetryable(t *testing.T) {
 }
 
 func TestWithTimeout(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 
 	fn := func(ctx context.Context, input interface{}) (interface{}, error) {
 		select {
@@ -179,7 +195,7 @@ func TestWithTimeout(t *testing.T) {
 }
 
 func TestWithTimeoutSuccess(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 
 	fn := func(ctx context.Context, input interface{}) (interface{}, error) {
 		return "done", nil
@@ -196,7 +212,7 @@ func TestWithTimeoutSuccess(t *testing.T) {
 }
 
 func TestCompose(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 
 	fn := func(ctx context.Context, input interface{}) (interface{}, error) {
 		return input.(int) + 1, nil
@@ -254,7 +270,7 @@ func TestTaskContext(t *testing.T) {
 }
 
 func TestEntrypoint(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 
 	fn := func(ctx context.Context, input interface{}) (interface{}, error) {
 		return "initialized", nil

@@ -1,3 +1,19 @@
+//
+//  Copyright 2026 The InfiniFlow Authors. All Rights Reserved.
+//
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+//
+
 //go:build integration
 // +build integration
 
@@ -18,26 +34,41 @@ import (
 	"time"
 
 	"ragflow/internal/dao"
+	"ragflow/internal/deepdoc/parser/pdf"
+	doctype "ragflow/internal/deepdoc/parser/type"
 	"ragflow/internal/entity"
 	componentpkg "ragflow/internal/ingestion/component"
 	_ "ragflow/internal/ingestion/component/chunker"
+	"ragflow/internal/ingestion/component/schema"
+	"ragflow/internal/parser/parser"
 	"ragflow/internal/server"
 	"ragflow/internal/server/config"
 	"ragflow/internal/storage"
+	"ragflow/internal/testutil"
 
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
 )
 
 func TestPipelineRun_TemplateGeneral_RealMySQLMinIO_OutputShape(t *testing.T) {
 	prepareTokenizerResourceForIntegration(t)
 	RequireTokenizerPool(t)
 
+	// The production parse path must never degrade to a mock; install a
+	// test-only MockDocAnalyzer as the in-process DeepDoc backend via the
+	// public factory seam so the pipeline runs without a real DeepDoc
+	// service or ONNX Runtime models. Reset to nil on cleanup (this test
+	// binary registers no real backend).
+	t.Cleanup(func() { doctype.SetNativeDocAnalyzerFactory(nil) })
+	doctype.SetNativeDocAnalyzerFactory(func() (doctype.DocAnalyzer, bool) {
+		return &pdf.MockDocAnalyzer{Healthy: true}, true
+	})
+
 	cfg := mustLoadRealIntegrationConfig(t)
 	realDB := mustOpenRealMySQL(t, cfg)
 	if err := realDB.AutoMigrate(
 		&entity.Tenant{},
+		&entity.UserTenant{},
 		&entity.Knowledgebase{},
 		&entity.Document{},
 		&entity.File{},
@@ -93,7 +124,7 @@ func TestPipelineRun_TemplateGeneral_RealMySQLMinIO_OutputShape(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewPipelineFromDSL: %v", err)
 	}
-	out, err := pipe.Run(context.Background(), map[string]any{
+	out, err := pipe.Run(t.Context(), map[string]any{
 		"doc_id": docID,
 	}, nil)
 	if err != nil {
@@ -101,15 +132,18 @@ func TestPipelineRun_TemplateGeneral_RealMySQLMinIO_OutputShape(t *testing.T) {
 	}
 
 	payload := terminalPayloadFromRunOutput(t, out, terminalIDs[0])
-	if got := payload["output_format"]; got != "chunks" {
-		t.Fatalf("output_format = %v, want chunks", got)
-	}
 
-	chunks, ok := payload["chunks"].([]map[string]any)
+	chunks, ok := schema.ChunkCarrierToMaps(payload["chunks"])
 	if !ok {
 		t.Fatalf("chunks = %T, want []map[string]any", payload["chunks"])
 	}
-	wantChunkTexts := []string{"Alpha paragraph.", "Beta paragraph."}
+	// The GeneralChunker merges the two short paragraphs into one chunk under
+	// the global token-size budget (chunk_token_size=512, no backtick
+	// delimiter): this matches Python's _merge_text_chunks_by_token_size and
+	// is the intended behaviour. TextParser emits one normalized json item;
+	// the blank line between the paragraphs is preserved verbatim in the
+	// merged chunk text (no whitespace collapsing).
+	wantChunkTexts := []string{"Alpha paragraph.\n\nBeta paragraph."}
 	if len(chunks) != len(wantChunkTexts) {
 		t.Fatalf("len(chunks) = %d, want %d", len(chunks), len(wantChunkTexts))
 	}
@@ -147,27 +181,22 @@ func TestPipelineRun_TemplateGeneral_RealMySQLMinIO_OutputShape(t *testing.T) {
 	if !ok {
 		t.Fatal("missing Parser:HipSignsRhyme state")
 	}
-	if got := parserState["output_format"]; got != "json" {
-		t.Fatalf("parser output_format = %v, want json", got)
+	jsonItems, ok := parserState["json"].([]parser.DocItem)
+	if !ok || len(jsonItems) != 1 {
+		t.Fatalf("parser json = %T/%v, want 1 item", parserState["json"], parserState["json"])
 	}
-	jsonItems, ok := parserState["json"].([]map[string]any)
-	if !ok || len(jsonItems) != 2 {
-		t.Fatalf("parser json = %T/%v, want 2 items", parserState["json"], parserState["json"])
-	}
-	for i, wantText := range wantChunkTexts {
-		if got := jsonItems[i]["text"]; got != wantText {
+	wantParserTexts := []string{"Alpha paragraph.\n\nBeta paragraph."}
+	for i, wantText := range wantParserTexts {
+		if got := jsonItems[i].ToMap()["text"]; got != wantText {
 			t.Fatalf("parser json[%d].text = %v, want %q", i, got, wantText)
 		}
 	}
 
-	chunkerState, ok := state["TokenChunker:SixApplesFall"]
+	chunkerState, ok := state["GeneralChunker:SixApplesFall"]
 	if !ok {
-		t.Fatal("missing TokenChunker:SixApplesFall state")
+		t.Fatal("missing GeneralChunker:SixApplesFall state")
 	}
-	if got := chunkerState["output_format"]; got != "chunks" {
-		t.Fatalf("chunker output_format = %v, want chunks", got)
-	}
-	chunkerChunks, ok := chunkerState["chunks"].([]map[string]any)
+	chunkerChunks, ok := schema.ChunkCarrierToMaps(chunkerState["chunks"])
 	if !ok || len(chunkerChunks) != len(wantChunkTexts) {
 		t.Fatalf("chunker chunks = %T/%v, want %d items", chunkerState["chunks"], chunkerState["chunks"], len(wantChunkTexts))
 	}
@@ -183,9 +212,7 @@ func TestPipelineRun_TemplateGeneral_RealMySQLMinIO_OutputShape(t *testing.T) {
 
 func mustLoadRealIntegrationConfig(t *testing.T) *config.Config {
 	t.Helper()
-	if err := common.InitLogger("info", common.FileOutput{}, ""); err != nil {
-		t.Fatalf("init logger: %v", err)
-	}
+	common.InitLogger("info", common.FileOutput{}, "")
 	configPath := filepath.Join(repoRootFromPipelineTest(t), "conf", "service_conf.yaml")
 	if err := server.Init(configPath); err != nil {
 		t.Fatalf("init service config from %s: %v", configPath, err)
@@ -250,7 +277,7 @@ func mustWriteTokenizerPOSDef(t *testing.T, dictPath, outPath string) {
 
 func mustPrepareTokenizerWordNet(t *testing.T, root string) {
 	t.Helper()
-	zipPath := filepath.Join(repoRootFromPipelineTest(t), "ragflow_deps", "nltk_data", "corpora", "wordnet.zip")
+	zipPath := filepath.Join(repoRootFromPipelineTest(t), "deps", "nltk_data", "corpora", "wordnet.zip")
 	reader, err := zip.OpenReader(zipPath)
 	if err != nil {
 		t.Skipf("open wordnet zip %s: %v", zipPath, err)
@@ -314,7 +341,7 @@ func mustOpenRealMySQL(t *testing.T, cfg *config.Config) *gorm.DB {
 		mc.Charset,
 	)
 	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Silent),
+		Logger: testutil.NewDBLogger(),
 	})
 	if err != nil {
 		t.Fatalf("connect real mysql: %v", err)
@@ -375,10 +402,19 @@ func mustSeedRealPipelineDocument(
 	t.Helper()
 	if err := db.Create(&entity.Tenant{
 		ID:     tenantID,
-		LLMID:  "gpt-4",
 		Status: strPtr("1"),
 	}).Error; err != nil {
 		t.Fatalf("create tenant: %v", err)
+	}
+	if err := db.Create(&entity.UserTenant{
+		ID:       tenantID,
+		UserID:   tenantID,
+		TenantID: tenantID,
+		Role:     "owner",
+		Status:   strPtr(entity.TenantMembershipStatusJoined),
+		LLMID:    "gpt-4",
+	}).Error; err != nil {
+		t.Fatalf("create tenant owner membership: %v", err)
 	}
 	if err := db.Create(&entity.Knowledgebase{
 		ID:           kbID,
@@ -389,7 +425,7 @@ func mustSeedRealPipelineDocument(
 	}).Error; err != nil {
 		t.Fatalf("create kb: %v", err)
 	}
-	if err := stg.Put(context.Background(), bucket, objectPath, []byte(content)); err != nil {
+	if err := stg.Put(t.Context(), bucket, objectPath, []byte(content)); err != nil {
 		t.Fatalf("put real minio object: %v", err)
 	}
 	if err := db.Create(&entity.File{
@@ -429,6 +465,7 @@ func mustSeedRealPipelineDocument(
 }
 
 func cleanupRealPipelineDocument(db *gorm.DB, stg storage.Storage, tenantID, kbID, docID, fileID, bucket, objectPath string) {
+	_ = db.Where("tenant_id = ?", tenantID).Delete(&entity.UserTenant{}).Error
 	_ = db.Where("document_id = ?", docID).Delete(&entity.File2Document{}).Error
 	_ = db.Where("id = ?", docID).Delete(&entity.Document{}).Error
 	_ = db.Where("id = ?", fileID).Delete(&entity.File{}).Error

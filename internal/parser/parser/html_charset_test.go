@@ -1,9 +1,26 @@
+//
+//  Copyright 2026 The InfiniFlow Authors. All Rights Reserved.
+//
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+//
+
 package parser
 
 import (
 	"context"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"golang.org/x/text/encoding"
 	"golang.org/x/text/encoding/charmap"
@@ -30,14 +47,14 @@ func gbkHTML(t *testing.T, withMeta bool) []byte {
 		"<tr><td>应收账款</td><td>1200000000.00</td></tr></table>" +
 		"<p>单位：元</p></body></html>"
 	src := head + body
-	if !utf8Valid([]byte(src)) {
+	if !utf8.Valid([]byte(src)) {
 		t.Fatal("test source must be valid UTF-8 before re-encoding")
 	}
 	out, err := simplifiedchinese.GBK.NewEncoder().Bytes([]byte(src))
 	if err != nil {
 		t.Fatalf("GBK encode: %v", err)
 	}
-	if utf8Valid(out) {
+	if utf8.Valid(out) {
 		t.Fatal("GBK fixture unexpectedly decodes as UTF-8; fixture is ineffective")
 	}
 	return out
@@ -52,7 +69,7 @@ func htmlEncodedFixture(t *testing.T, src string, enc encoding.Encoding) []byte 
 	if err != nil {
 		t.Fatalf("fixture encode: %v", err)
 	}
-	if utf8Valid(raw) {
+	if utf8.Valid(raw) {
 		t.Fatal("fixture unexpectedly decodes as UTF-8; fixture is ineffective")
 	}
 	return raw
@@ -61,11 +78,9 @@ func htmlEncodedFixture(t *testing.T, src string, enc encoding.Encoding) []byte 
 // itemsText concatenates the text of every item in res, newline separated.
 func itemsText(res ParseResult) string {
 	var sb strings.Builder
-	for _, it := range res.JSON {
-		if s, ok := it["text"].(string); ok {
-			sb.WriteString(s)
-			sb.WriteString("\n")
-		}
+	for _, it := range ItemsToMaps(res.JSON) {
+		sb.WriteString(renderedText(it))
+		sb.WriteString("\n")
 	}
 	return sb.String()
 }
@@ -116,7 +131,7 @@ func TestHTMLParser_DecodesBig5MetaDeclared(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Big5 encode: %v", err)
 	}
-	if utf8Valid(raw) {
+	if utf8.Valid(raw) {
 		t.Fatal("Big5 fixture unexpectedly decodes as UTF-8; fixture is ineffective")
 	}
 	res := NewHTMLParser().ParseWithResult(context.Background(), "tw.html", raw)
@@ -160,9 +175,9 @@ func TestHTMLParser_DecodeTableSurvivesGBK(t *testing.T) {
 		t.Fatalf("ParseWithResult: %v", res.Err)
 	}
 	var tableText string
-	for _, it := range res.JSON {
+	for _, it := range ItemsToMaps(res.JSON) {
 		if it["doc_type_kwd"] == "table" {
-			tableText, _ = it["text"].(string)
+			tableText = renderedText(it)
 		}
 	}
 	if tableText == "" {

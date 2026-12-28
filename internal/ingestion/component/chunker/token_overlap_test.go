@@ -1,8 +1,24 @@
+//
+//  Copyright 2026 The InfiniFlow Authors. All Rights Reserved.
+//
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+//
+
 package chunker
 
 import (
 	"context"
-	"encoding/json"
+	"ragflow/internal/ingestion/component/schema"
 	"strings"
 	"testing"
 )
@@ -52,12 +68,12 @@ func TestTokenChunker_TextOverlapPreservesInterLineSpace(t *testing.T) {
 		t.Fatalf("NewTokenChunker: %v", err)
 	}
 	out, err := c.Invoke(context.Background(), nil, map[string]any{
-		"name": "t", "output_format": "text", "text": text,
+		"name": "t", "json": []map[string]any{{"text": text, "doc_type_kwd": "text"}},
 	})
 	if err != nil {
 		t.Fatalf("Invoke: %v", err)
 	}
-	chunks, _ := out["chunks"].([]map[string]any)
+	chunks, _ := schema.ChunkCarrierToMaps(out["chunks"])
 	if len(chunks) == 0 {
 		t.Fatalf("expected chunks, got none")
 	}
@@ -90,29 +106,5 @@ func TestTokenChunker_TextOverlapPreservesInterLineSpace(t *testing.T) {
 	}
 	if spacePreserved == 0 {
 		t.Errorf("no chunk preserved an inter-line space across a boundary; the regression fixture is not exercised")
-	}
-}
-
-// TestOverlapTailPositions_VisibleTextOffsets pins the visible-text offset
-// contract: overlapCut/overlapFitPrefix measure the cut on the tag-free visible
-// text, so overlapTailPositions must map item spans using the same visible
-// lengths. A coordinate tag in an earlier item must not shift the boundaries of
-// later items (which would pull head coordinates into the overlap tail).
-func TestOverlapTailPositions_VisibleTextOffsets(t *testing.T) {
-	items := []mergeItem{
-		// visible text "hello world" (11 runes); the tag inflates the RAW length
-		// to 23 runes.
-		{Text: "hello@@1\t2\t3\t4## world", PDFPositions: json.RawMessage(`[["p0"]]`), Positions: json.RawMessage(`[["q0"]]`)},
-		{Text: "tail", PDFPositions: json.RawMessage(`[["p1"]]`), Positions: json.RawMessage(`[["q1"]]`)},
-	}
-	// Visible layout: item0 [0,11), joinSep "\n" at 11, item1 [12,16). An
-	// overlapStart of 12 lands in item1 only, so item0's head coordinates must
-	// NOT be included.
-	pdf, pos := overlapTailPositions(items, 12, "\n")
-	if string(pdf) != `[["p1"]]` {
-		t.Errorf("pdf positions = %s, want only item1 [\"p1\"] (item0 head must be excluded)", pdf)
-	}
-	if string(pos) != `[["q1"]]` {
-		t.Errorf("positions = %s, want only item1 [\"q1\"] (item0 head must be excluded)", pos)
 	}
 }

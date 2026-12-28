@@ -1,3 +1,19 @@
+//
+//  Copyright 2026 The InfiniFlow Authors. All Rights Reserved.
+//
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+//
+
 // Package graph provides tests for the state inspection API.
 package graph
 
@@ -134,7 +150,7 @@ func TestGetStateHistory_WithData(t *testing.T) {
 		t.Fatalf("Invoke: %v", err)
 	}
 
-	history, err := insp.GetStateHistory(context.Background(), cfg, 10, nil)
+	history, err := insp.GetStateHistory(t.Context(), cfg, 10, nil)
 	if err != nil {
 		t.Fatalf("GetStateHistory: %v", err)
 	}
@@ -168,7 +184,7 @@ func TestUpdateState(t *testing.T) {
 	}
 
 	// Execute once to create a checkpoint.
-	_, err = cg.Invoke(context.Background(), struct{ Value string }{Value: "initial"}, cfg)
+	_, err = cg.Invoke(t.Context(), struct{ Value string }{Value: "initial"}, cfg)
 	if err != nil {
 		t.Fatalf("Invoke: %v", err)
 	}
@@ -179,7 +195,7 @@ func TestUpdateState(t *testing.T) {
 		AsNode:   "user",
 		ThreadID: "test-update-state",
 	}
-	newCfg, err := insp.UpdateState(context.Background(), cfg, update)
+	newCfg, err := insp.UpdateState(t.Context(), cfg, update)
 	if err != nil {
 		t.Fatalf("UpdateState: %v", err)
 	}
@@ -188,7 +204,7 @@ func TestUpdateState(t *testing.T) {
 	}
 
 	// Verify update was persisted.
-	snap, err := insp.GetState(context.Background(), newCfg)
+	snap, err := insp.GetState(t.Context(), newCfg)
 	if err != nil {
 		t.Fatalf("GetState after update: %v", err)
 	}
@@ -218,14 +234,14 @@ func TestCompiledStateGraph_Inspection(t *testing.T) {
 		},
 	}
 
-	snap, err := csg.GetState(context.Background(), cfg)
+	snap, err := csg.GetState(t.Context(), cfg)
 	if err != nil {
 		t.Fatalf("CompiledStateGraph GetState: %v", err)
 	}
 	// After initial compile with no run, snap may be nil (no checkpoint yet).
 	_ = snap
 
-	history, err := csg.GetStateHistory(context.Background(), cfg, 10, nil)
+	history, err := csg.GetStateHistory(t.Context(), cfg, 10, nil)
 	if err != nil {
 		t.Fatalf("CompiledStateGraph GetStateHistory: %v", err)
 	}
@@ -259,12 +275,12 @@ func TestGetState_WithChannels(t *testing.T) {
 		},
 	}
 
-	_, err = cg.Invoke(context.Background(), map[string]any{}, cfg)
+	_, err = cg.Invoke(t.Context(), map[string]any{}, cfg)
 	if err != nil {
 		t.Fatalf("Invoke: %v", err)
 	}
 
-	snap, err := insp.GetState(context.Background(), cfg)
+	snap, err := insp.GetState(t.Context(), cfg)
 	if err != nil {
 		t.Fatalf("GetState: %v", err)
 	}

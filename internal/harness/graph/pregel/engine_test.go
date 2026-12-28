@@ -1,3 +1,19 @@
+//
+//  Copyright 2026 The InfiniFlow Authors. All Rights Reserved.
+//
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+//
+
 package pregel
 
 import (
@@ -89,7 +105,7 @@ func TestEngine_RunSync(t *testing.T) {
 	sg := newSimpleGraph(t)
 	engine := NewEngine(sg, WithRecursionLimit(10))
 
-	result, err := engine.RunSync(context.Background(), map[string]any{"value": "start"})
+	result, err := engine.RunSync(t.Context(), map[string]any{"value": "start"})
 	if err != nil {
 		t.Fatalf("RunSync failed: %v", err)
 	}
@@ -123,7 +139,7 @@ func TestEngine_RunSyncWithChannelRead(t *testing.T) {
 	}
 
 	engine := NewEngine(sg, WithRecursionLimit(10))
-	result, err := engine.RunSync(context.Background(), map[string]any{"name": "world"})
+	result, err := engine.RunSync(t.Context(), map[string]any{"name": "world"})
 	if err != nil {
 		t.Fatalf("RunSync failed: %v", err)
 	}
@@ -138,7 +154,7 @@ func TestEngine_RecursionLimit(t *testing.T) {
 	sg.AddEdge("node_a", constants.End)
 
 	engine := NewEngine(sg, WithRecursionLimit(3))
-	_, err := engine.RunSync(context.Background(), map[string]any{"value": "x"})
+	_, err := engine.RunSync(t.Context(), map[string]any{"value": "x"})
 	if err != nil {
 		// Engine runs successfully: node_a -> node_b -> node_a loops via self-edge
 		t.Logf("got error (expected from recursion limit): %v", err)
@@ -170,7 +186,7 @@ func TestEngine_EmptyGraph(t *testing.T) {
 	sg := graph.NewStateGraph(map[string]any{"x": ""})
 	sg.AddChannel("x", channels.NewLastValue(""))
 	engine := NewEngine(sg, WithRecursionLimit(10))
-	_, err := engine.RunSync(context.Background(), map[string]any{"x": "1"})
+	_, err := engine.RunSync(t.Context(), map[string]any{"x": "1"})
 	if err == nil {
 		t.Fatal("expected error for graph with no entry point")
 	}

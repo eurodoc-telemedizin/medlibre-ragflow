@@ -1,3 +1,19 @@
+//
+//  Copyright 2026 The InfiniFlow Authors. All Rights Reserved.
+//
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+//
+
 // Package pregel provides runtime/execution info tests and callback
 // integration tests for the Pregel engine.
 package pregel
@@ -34,7 +50,7 @@ func TestRuntime_ExecutionInfo(t *testing.T) {
 		WithCheckpointer(ms),
 		WithConfig(cfg),
 	)
-	ctx := context.Background()
+	ctx := t.Context()
 	start := time.Now()
 	result, err := engine.RunSync(ctx, map[string]any{"value": "info"})
 	elapsed := time.Since(start)
@@ -75,13 +91,13 @@ func TestRuntime_MultipleThreads_IndependentCheckpoints(t *testing.T) {
 				WithCheckpointer(ms),
 				WithConfig(cfg),
 			)
-			result, err := engine.RunSync(context.Background(), map[string]any{"value": "t"})
+			result, err := engine.RunSync(t.Context(), map[string]any{"value": "t"})
 			if err != nil {
 				t.Errorf("thread %d: %v", idx, err)
 				return
 			}
 			m := result.(map[string]any)
-			cp, _ := ms.Get(context.Background(), map[string]interface{}{
+			cp, _ := ms.Get(t.Context(), map[string]interface{}{
 				constants.ConfigKeyThreadID: tid,
 			})
 			results <- threadResult{
@@ -122,7 +138,7 @@ func TestCallback_RunLifecycle(t *testing.T) {
 	)
 	te.SetCallbacks(cb)
 
-	outputCh, errCh := te.Run(context.Background(), map[string]any{"value": "cb"}, types.StreamModeValues)
+	outputCh, errCh := te.Run(t.Context(), map[string]any{"value": "cb"}, types.StreamModeValues)
 	for range outputCh {
 	}
 	<-errCh
@@ -152,7 +168,7 @@ func TestCallback_StepTracking(t *testing.T) {
 	)
 	te.SetCallbacks(cb)
 
-	outputCh, errCh := te.Run(context.Background(), map[string]any{"value": "steps"}, types.StreamModeValues)
+	outputCh, errCh := te.Run(t.Context(), map[string]any{"value": "steps"}, types.StreamModeValues)
 	for range outputCh {
 	}
 	<-errCh
@@ -180,7 +196,7 @@ func TestCallback_MultipleCallbacks(t *testing.T) {
 	)
 	te.SetCallbacks(cb)
 
-	outputCh, errCh := te.Run(context.Background(), map[string]any{"value": "multi"}, types.StreamModeValues)
+	outputCh, errCh := te.Run(t.Context(), map[string]any{"value": "multi"}, types.StreamModeValues)
 	for range outputCh {
 	}
 	<-errCh
@@ -221,7 +237,7 @@ func TestCallback_InterruptCallback(t *testing.T) {
 	)
 	te.SetCallbacks(cb)
 
-	outputCh, errCh := te.Run(context.Background(), map[string]any{"value": "int"}, types.StreamModeValues)
+	outputCh, errCh := te.Run(t.Context(), map[string]any{"value": "int"}, types.StreamModeValues)
 	for range outputCh {
 	}
 	<-errCh
@@ -251,7 +267,7 @@ func TestCallback_CheckpointCallback(t *testing.T) {
 	)
 	te.SetCallbacks(cb)
 
-	outputCh, errCh := te.Run(context.Background(), map[string]any{"value": "cp"}, types.StreamModeValues)
+	outputCh, errCh := te.Run(t.Context(), map[string]any{"value": "cp"}, types.StreamModeValues)
 	for range outputCh {
 	}
 	<-errCh
@@ -280,7 +296,7 @@ func TestCallback_NodeLifecycle(t *testing.T) {
 	)
 	te.SetCallbacks(cb)
 
-	outputCh, errCh := te.Run(context.Background(), map[string]any{"value": "node"}, types.StreamModeValues)
+	outputCh, errCh := te.Run(t.Context(), map[string]any{"value": "node"}, types.StreamModeValues)
 	for range outputCh {
 	}
 	<-errCh
